@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Guesses GregTech ore veins from loaded chunks and confirms them through VisualProspecting.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "",
+		"updateUrl": "",
+		"authorList": [],
+		"credits": "",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["gregtech", "visualprospecting", "navigator"],
+		"dependencies": ["gregtech", "visualprospecting", "navigator"],
+		"dependants": [],
+		"useDependencyInformation": true
+	}]
+}

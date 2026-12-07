@@ -1,0 +1,8 @@
+gtnhprospector.guess.title=Unconfirmed vein guess
+gtnhprospector.guess.unknown=Unknown vein
+gtnhprospector.guess.ores=Ores seen: %s
+gtnhprospector.guess.state.guessed=Get within %d blocks of its ore to confirm
+gtnhprospector.guess.state.requested=Asking the server...
+gtnhprospector.guess.state.noanswer=Server did not confirm this guess
+gtnhprospector.guess.dismiss=Press %s to dismiss
+gtnhprospector.waypoint=Guess: %s
