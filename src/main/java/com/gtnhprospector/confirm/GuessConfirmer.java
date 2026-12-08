@@ -58,21 +58,15 @@ public final class GuessConfirmer {
         long bestDistanceSquared = Long.MAX_VALUE;
         for (VeinGuess guess : store.getGuesses()) {
             if (guess.getState() != GuessState.Guessed) continue;
-            List<OreSample> samples = guess.getSamples();
-            int sampleCount = samples.size();
-            // Rotate through samples so each attempt tries a different ore block.
-            int startIndex = guess.getNextSampleIndex();
-            for (int offset = 0; offset < sampleCount; offset++) {
-                int sampleIndex = (startIndex + offset) % sampleCount;
-                long distanceSquared = samples.get(sampleIndex)
-                    .distanceSquaredTo(playerX, playerY, playerZ);
-                if (distanceSquared > CONFIRM_DISTANCE_SQUARED) continue;
-                if (distanceSquared < bestDistanceSquared) {
-                    bestGuess = guess;
-                    bestSampleIndex = sampleIndex;
-                    bestDistanceSquared = distanceSquared;
-                }
-                break;
+            int sampleIndex = findSampleInRange(guess, playerX, playerY, playerZ);
+            if (sampleIndex < 0) continue;
+            long distanceSquared = guess.getSamples()
+                .get(sampleIndex)
+                .distanceSquaredTo(playerX, playerY, playerZ);
+            if (distanceSquared < bestDistanceSquared) {
+                bestGuess = guess;
+                bestSampleIndex = sampleIndex;
+                bestDistanceSquared = distanceSquared;
             }
         }
         if (bestGuess == null) return;
@@ -102,6 +96,28 @@ public final class GuessConfirmer {
         bestGuess.markRequested(nowMillis, bestSampleIndex);
         pendingGuess = bestGuess;
         store.notifyChanged(bestGuess);
+    }
+
+    /**
+     * Picks the next sample in range, preferring an ore the guess has not sent yet: if the server ignored coal, lignite
+     * from the same vein is a better next try than another coal block.
+     *
+     * @return the sample index, or -1 when no sample is in range
+     */
+    private static int findSampleInRange(VeinGuess guess, int playerX, int playerY, int playerZ) {
+        List<OreSample> samples = guess.getSamples();
+        int sampleCount = samples.size();
+        // Rotate from the last request so repeated tries also move to other blocks.
+        int startIndex = guess.getNextSampleIndex();
+        int firstInRangeIndex = -1;
+        for (int offset = 0; offset < sampleCount; offset++) {
+            int sampleIndex = (startIndex + offset) % sampleCount;
+            OreSample sample = samples.get(sampleIndex);
+            if (sample.distanceSquaredTo(playerX, playerY, playerZ) > CONFIRM_DISTANCE_SQUARED) continue;
+            if (!guess.hasTriedMaterial(sample.material)) return sampleIndex;
+            if (firstInRangeIndex < 0) firstInRangeIndex = sampleIndex;
+        }
+        return firstInRangeIndex;
     }
 
     /** @return true when no request is outstanding */

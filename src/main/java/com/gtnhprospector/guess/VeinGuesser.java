@@ -55,7 +55,7 @@ public final class VeinGuesser {
 
         List<VeinType> candidates = findCandidates(oreTotals.keySet(), materialsPerY, dimensionName, dominantOre);
         IOreMaterial displayOre = candidates.isEmpty() ? dominantOre : candidates.get(0).primaryOre;
-        List<OreSample> samples = selectSamples(allSamples, candidates);
+        List<OreSample> samples = interleaveByOre(selectSamples(allSamples, candidates), foundOres);
         guess.update(candidates, foundOres, samples, displayOre);
         return true;
     }
@@ -135,6 +135,37 @@ public final class VeinGuesser {
             if (materialsAtY == null || !materialsAtY.containsAll(veinType.getOresAtLayer(layer))) return false;
         }
         return true;
+    }
+
+    /**
+     * Orders samples one ore at a time, most common ore first (coal, lignite, ..., coal, lignite, ...), so the order of
+     * requests walks through the vein's ores instead of trying the same ore again.
+     */
+    private static List<OreSample> interleaveByOre(List<OreSample> samples, List<IOreMaterial> oresByCount) {
+        int oreCount = oresByCount.size();
+        List<List<OreSample>> samplesPerOre = new ArrayList<>(oreCount);
+        for (int oreIndex = 0; oreIndex < oreCount; oreIndex++) {
+            samplesPerOre.add(new ArrayList<>());
+        }
+        for (int sampleIndex = 0, sampleCount = samples.size(); sampleIndex < sampleCount; sampleIndex++) {
+            OreSample sample = samples.get(sampleIndex);
+            int oreIndex = oresByCount.indexOf(sample.material);
+            if (oreIndex >= 0) samplesPerOre.get(oreIndex)
+                .add(sample);
+        }
+
+        List<OreSample> interleaved = new ArrayList<>(samples.size());
+        boolean addedAny = true;
+        for (int round = 0; addedAny; round++) {
+            addedAny = false;
+            for (int oreIndex = 0; oreIndex < oreCount; oreIndex++) {
+                List<OreSample> oreSamples = samplesPerOre.get(oreIndex);
+                if (round >= oreSamples.size()) continue;
+                interleaved.add(oreSamples.get(round));
+                addedAny = true;
+            }
+        }
+        return interleaved;
     }
 
     /** Keeps samples of ores the candidates contain, since the server only confirms with such an ore. */

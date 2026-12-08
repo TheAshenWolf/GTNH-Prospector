@@ -2,11 +2,13 @@ package com.gtnhprospector.guess;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import com.gtnhprospector.scan.OreSample;
 import com.sinthoras.visualprospecting.database.veintypes.VeinType;
 
 import gregtech.api.interfaces.IOreMaterial;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 /** A vein the client believes is at a centre chunk, before the server has confirmed it. */
 public final class VeinGuess {
@@ -24,6 +26,8 @@ public final class VeinGuess {
     private int attempts;
     private long requestTimeMillis;
     private int nextSampleIndex;
+    /** Ores already sent to the server, so each retry tries another ore of the vein. */
+    private final Set<IOreMaterial> triedMaterials = new ReferenceOpenHashSet<>();
 
     public VeinGuess(int dimensionId, int centerChunkX, int centerChunkZ) {
         this.dimensionId = dimensionId;
@@ -47,6 +51,7 @@ public final class VeinGuess {
         if (candidatesChanged && state == GuessState.NoAnswer) {
             state = GuessState.Guessed;
             attempts = 0;
+            triedMaterials.clear();
         }
         return visibleChange;
     }
@@ -83,10 +88,15 @@ public final class VeinGuess {
         return nextSampleIndex;
     }
 
+    public boolean hasTriedMaterial(IOreMaterial material) {
+        return triedMaterials.contains(material);
+    }
+
     public void markRequested(long nowMillis, int usedSampleIndex) {
         state = GuessState.Requested;
         requestTimeMillis = nowMillis;
         nextSampleIndex = usedSampleIndex + 1;
+        triedMaterials.add(samples.get(usedSampleIndex).material);
     }
 
     /** Moves past a sample that can no longer be used for a request. */

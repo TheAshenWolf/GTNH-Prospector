@@ -9,6 +9,7 @@ import com.gtnewhorizons.navigator.api.model.waypoints.Waypoint;
 import com.gtnhprospector.guess.VeinGuess;
 import com.sinthoras.visualprospecting.Utils;
 import com.sinthoras.visualprospecting.database.veintypes.VeinType;
+import com.sinthoras.visualprospecting.database.veintypes.VeinTypeCaching;
 
 import gregtech.api.enums.OrePrefixes;
 import gregtech.api.interfaces.IIconContainer;
@@ -50,6 +51,26 @@ public final class GuessLocation implements IWaypointAndLocationProvider {
 
     public int getColor() {
         return color;
+    }
+
+    /**
+     * True when the map search matches this guess, or no search is active. VisualProspecting's search marks matching
+     * vein types (all of them when the search is empty), so a guess matches when one of its candidates is marked, or,
+     * without candidates, when any vein holding its ore is.
+     */
+    public boolean isSearchMatch() {
+        List<VeinType> veinTypes = guess.getCandidates();
+        if (veinTypes.isEmpty()) {
+            IOreMaterial displayOre = guess.getDisplayOre();
+            if (displayOre == null) return true;
+            veinTypes = VeinTypeCaching.getVeinTypesForOre(displayOre);
+            if (veinTypes == null) return true;
+        }
+        for (int i = 0, count = veinTypes.size(); i < count; i++) {
+            if (veinTypes.get(i)
+                .isHighlighted()) return true;
+        }
+        return false;
     }
 
     @Override

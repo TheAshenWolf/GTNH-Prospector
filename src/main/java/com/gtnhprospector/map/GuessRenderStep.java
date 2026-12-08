@@ -22,18 +22,26 @@ import com.sinthoras.visualprospecting.integration.model.render.DimensionStoneBa
 import gregtech.api.interfaces.IIconContainer;
 import gregtech.api.interfaces.IOreMaterial;
 
-/** Draws a guess like a VisualProspecting vein icon, dimmed, with a question mark on top. */
+/** Draws a guess like a VisualProspecting vein icon, with a question mark in its bottom-right corner. */
 public final class GuessRenderStep extends UniversalInteractableStep<GuessLocation> {
 
-    private static final int DIM_OVERLAY_ALPHA = 140;
+    /** A guess is always a little darker than a confirmed vein. */
+    private static final int GUESS_DIM_ALPHA = 60;
+    /** Darker than VisualProspecting's 150 for veins the search does not match, since a guess starts darker. */
+    private static final int SEARCH_MISS_DIM_ALPHA = 190;
     private static final int GUESSED_COLOR = 0xFFFFFF;
     private static final int REQUESTED_COLOR = 0xFFD700;
     private static final int NO_ANSWER_COLOR = 0xFF5555;
     private static final int LABEL_COLOR = 0xBFBFBF;
-    /** Icon pixels per question-mark font scale step. */
-    private static final double ICON_PIXELS_PER_MARK_SCALE = 12;
+    private static final int SEARCH_MISS_LABEL_COLOR = 0x7F7F7F;
+    /** Icon pixels per question-mark font scale step; larger keeps the mark smaller next to the ore. */
+    private static final double ICON_PIXELS_PER_MARK_SCALE = 28;
+    private static final double MIN_MARK_SCALE = 0.5;
+    /** Padding drawLabel puts around its text, in unscaled font pixels. */
+    private static final int LABEL_PADDING = 2;
 
     private final int fontHeight = Minecraft.getMinecraft().fontRenderer.FONT_HEIGHT;
+    private final int markWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth("?");
 
     public GuessRenderStep(GuessLocation location) {
         super(location);
@@ -60,13 +68,16 @@ public final class GuessRenderStep extends UniversalInteractableStep<GuessLocati
             IIcon overlay = oreIcon.getOverlayIcon();
             if (overlay != null) DrawUtils.drawQuad(overlay, topX, topY, width, height, 0xFFFFFF, 255);
         }
-        DrawUtils.drawRect(topX, topY, width, height, 0x000000, DIM_OVERLAY_ALPHA);
+        boolean isSearchMatch = location.isSearchMatch();
+        DrawUtils
+            .drawRect(topX, topY, width, height, 0x000000, isSearchMatch ? GUESS_DIM_ALPHA : SEARCH_MISS_DIM_ALPHA);
 
-        double markScale = Math.max(1, width / ICON_PIXELS_PER_MARK_SCALE);
+        // Tuck the mark and its backing box into the bottom-right corner, clear of the ore texture's middle.
+        double markScale = Math.max(MIN_MARK_SCALE, width / ICON_PIXELS_PER_MARK_SCALE);
         DrawUtils.drawLabel(
             "?",
-            topX + width / 2,
-            topY + (height - fontHeight * markScale) / 2,
+            topX + width - (markWidth / 2.0 + LABEL_PADDING) * markScale,
+            topY + height - fontHeight * markScale,
             getMarkColor(
                 location.getGuess()
                     .getState()),
@@ -80,7 +91,7 @@ public final class GuessRenderStep extends UniversalInteractableStep<GuessLocati
                 location.getName() + " ?",
                 topX + width / 2,
                 topY - (fontHeight + 5) * (isXaero ? 1 : labelScale),
-                LABEL_COLOR,
+                isSearchMatch ? LABEL_COLOR : SEARCH_MISS_LABEL_COLOR,
                 0,
                 true,
                 labelScale);
